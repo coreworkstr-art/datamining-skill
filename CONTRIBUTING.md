@@ -116,9 +116,10 @@ Only maintainers do this. A release is a tag, and the rest is automated.
    set `__version__` in `src/datamining_skill/_version.py` and `"version"` in
    `.claude-plugin/plugin.json` to `X.Y.Z`. A test checks that they agree.
 2. Merge to `main` once CI is green, then tag it: `git tag vX.Y.Z && git push origin vX.Y.Z`.
-3. The `Release` workflow builds the sdist and the wheel, checks the tag against the version and the
-   changelog, creates the GitHub release with the changelog section as its notes, and publishes to
-   PyPI if the repository variable `PUBLISH_TO_PYPI` is `true`.
+3. The `Release` workflow first runs everything CI runs on the tagged commit. Then it builds the
+   sdist and the wheel, checks the tag against the version and the changelog, creates the GitHub
+   release with the changelog section as its notes, and publishes to PyPI if the repository variable
+   `PUBLISH_TO_PYPI` is `true`.
 
 PyPI publishing uses [trusted publishing](https://docs.pypi.org/trusted-publishers/), so no token is
 stored anywhere. To set it up once: on PyPI add a pending publisher for the project

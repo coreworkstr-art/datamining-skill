@@ -739,7 +739,8 @@ to 3.14 (plus a resource-leak gate under `python -X dev` on 3.14), then builds t
 wheel, checks what they contain (`scripts/check_distributions.py`), installs the wheel in a clean
 virtual environment, asserts it brings in no third-party packages, and runs
 `scripts/mcp_smoke_test.py` against the installed command. Every action is pinned to a commit.
-`.github/workflows/release.yml` turns a `vX.Y.Z` tag into a GitHub release (notes from
+`.github/workflows/release.yml` runs that same CI workflow on the tagged commit and, only if it
+passes, turns a `vX.Y.Z` tag into a GitHub release (notes from
 `CHANGELOG.md`) and, when the repository variable `PUBLISH_TO_PYPI` is `true`, a PyPI upload with
 trusted publishing. `codeql.yml` and Dependabot watch for vulnerabilities and stale actions. CodeQL
 runs the `security-extended` queries on `src/` and `scripts/`; `tests/` is left out

@@ -6,6 +6,17 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **A file that starts with Excel's `sep=;` line was read wrongly.** That line was taken for the
+  first row, so the column names were lost and the real header was counted as data, or the whole file
+  was read as plain text and `quality` refused it. The line now names the delimiter and is skipped.
+
+### Changed
+
+- A release runs the whole CI workflow on the tagged commit before anything is published.
+- ruff is pinned in the `dev` extra, so CI and a local checkout lint with the same version.
+
 ## [0.5.1] - 2026-11-06
 
 The Claude Code plugin now connects on Windows machines with Smart App Control. The package itself

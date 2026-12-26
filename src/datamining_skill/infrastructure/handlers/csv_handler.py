@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import re
 from collections import Counter
 from collections.abc import Iterator
 from itertools import islice
@@ -18,6 +19,16 @@ _MAX_COLUMN_NAME_CHARS = 64
 # every thread, so it is only ever raised (never put back, which would undo another thread's raise)
 # and to one value that both the profiler and the quality scan are content with.
 _FIELD_SIZE_LIMIT = 4 * 1024 * 1024
+_SEPARATOR_LINE = re.compile(r"sep=([,;\t|])", re.IGNORECASE)
+
+
+def separator_hint(line: str) -> str | None:
+    """The delimiter named by the ``sep=;`` line that Excel reads and writes, or None.
+
+    The whole line has to match; it is not stripped, because a tab can be the delimiter.
+    """
+    match = _SEPARATOR_LINE.fullmatch(line)
+    return None if match is None else match.group(1)
 
 
 def _looks_like_column_name(cell: str) -> bool:
@@ -37,7 +48,8 @@ class CsvHandler:
     Sampled lines are tokenised with ``csv`` per candidate delimiter, and the delimiter whose
     rows most consistently give the same field count (at least two) wins, so single-column
     files are rejected. The first row is a header if its cells are unique, short and do not
-    start with a digit.
+    start with a digit. A leading ``sep=`` line names the delimiter and belongs to neither the
+    header nor the records.
     """
 
     data_format = DataFormat.CSV
@@ -52,17 +64,20 @@ class CsvHandler:
     def analyze(self, lines: Iterator[TextLine], max_records: int) -> StructureAnalysis | None:
         # bounded by the head-sample byte budget, never by file size; a line cut at the size cap
         # has lost its trailing fields, so it says nothing about the column count
-        sample = [
-            line
-            for line in islice(lines, min(max_records, _MAX_SAMPLE_RECORDS))
-            if not line.truncated
-        ]
+        head = list(islice(lines, min(max_records, _MAX_SAMPLE_RECORDS)))
+        delimiters = self._delimiters
+        preamble_bytes = 0
+        declared = separator_hint(head[0].text) if head else None
+        if declared in delimiters:
+            preamble_bytes = head.pop(0).byte_length
+            delimiters = (declared,)
+        sample = [line for line in head if not line.truncated]
         if not sample:
             return None
 
         best_candidate: tuple[float, int, str, list[tuple[list[str], int]]] | None = None
         multiline_by_delimiter: dict[str, bool] = {}
-        for delimiter in self._delimiters:
+        for delimiter in delimiters:
             tokenized = self._tokenize(sample, delimiter)
             if tokenized is None or not tokenized[0]:
                 continue
@@ -88,16 +103,18 @@ class CsvHandler:
         )
         if has_header:
             fields = tuple(cell.strip() for cell in header_row)
-            header_bytes = header_end
+            header_bytes = preamble_bytes + header_end
             data_rows = len(rows) - 1
         else:
             fields = tuple(f"column_{index}" for index in range(1, width + 1))
-            header_bytes = 0
+            header_bytes = preamble_bytes
             data_rows = len(rows)
 
         # penalise weak evidence: tiny samples, and headerless tables (imitated by free text with commas)
         confidence = consistency
-        if len(rows) < 2:
+        if preamble_bytes:
+            pass  # the file says itself that it is a table
+        elif len(rows) < 2:
             confidence *= _SINGLE_ROW_FACTOR  # one line proves no table: a JSON array has commas too
         elif len(rows) < 3:
             confidence *= 0.8

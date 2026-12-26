@@ -213,7 +213,11 @@ def test_every_action_is_pinned_to_a_commit_and_permissions_are_declared(path: P
     uses = re.findall(r"^\s*(?:-\s+)?uses:\s*(\S+)", text, flags=re.MULTILINE)
 
     assert uses, path.name
-    assert all(re.fullmatch(r"[\w./-]+@[0-9a-f]{40}", reference) for reference in uses), uses
+    # a workflow of this repository ("./...") runs at the commit that calls it and needs no pin
+    assert all(
+        reference.startswith("./.github/workflows/") or re.fullmatch(r"[\w./-]+@[0-9a-f]{40}", reference)
+        for reference in uses
+    ), uses
     assert re.search(r"^permissions:", text, flags=re.MULTILINE), "declare permissions at the top level"
     assert "pull_request_target" not in text
     assert "persist-credentials: false" in text  # a checkout does not leave the token in .git/config
@@ -244,6 +248,15 @@ def test_the_release_workflow_publishes_through_trusted_publishing_only() -> Non
 
     assert "id-token: write" in text and "PYPI_API_TOKEN" not in text and "password:" not in text
     assert "vars.PUBLISH_TO_PYPI" in text  # publishing is an explicit opt-in
+
+
+def test_a_release_waits_for_the_whole_of_ci() -> None:
+    workflows = ROOT / ".github" / "workflows"
+    release = (workflows / "release.yml").read_text(encoding="utf-8")
+
+    assert "uses: ./.github/workflows/ci.yml" in release
+    assert re.search(r"^  build:\n(?:    .*\n)*?    needs: checks$", release, flags=re.MULTILINE)
+    assert re.search(r"^  workflow_call:", (workflows / "ci.yml").read_text(encoding="utf-8"), flags=re.MULTILINE)
 
 
 def test_community_files_exist() -> None:

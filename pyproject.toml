@@ -41,7 +41,7 @@ dev = [
     "mypy>=1.10",
     "pytest>=8.0",
     "memory-profiler>=0.61",
-    "ruff>=0.6",
+    "ruff==0.17.8",  # pinned so a new release cannot fail CI on its own; Dependabot bumps it
 ]
 
 [project.urls]

@@ -12,12 +12,14 @@ import csv
 import json
 import time
 from collections.abc import Iterator
+from itertools import chain
 from pathlib import Path
 from typing import Any
 
 from datamining_skill.application.data_quality import QualityAccumulator
 from datamining_skill.domain.exceptions import UnsupportedDataFormatException
 from datamining_skill.domain.models import DataFormat, FileProfile, TextLine
+from datamining_skill.infrastructure.handlers.csv_handler import separator_hint
 from datamining_skill.infrastructure.streaming import FileStreamReader
 
 DEFAULT_MAX_RECORDS = 1_000_000
@@ -142,6 +144,11 @@ def _scan_csv(
 ) -> None:
     structure = profile.structure
     delimiter = structure.delimiter or ","
+    first = next(lines, None)
+    if first is not None and separator_hint(first.text) == delimiter:
+        progress.line, progress.bytes_read = 1, first.byte_length  # Excel's "sep=;": not a row
+    elif first is not None:
+        lines = chain((first,), lines)
 
     def feed() -> Iterator[str]:
         for item in lines:

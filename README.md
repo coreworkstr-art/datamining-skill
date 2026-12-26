@@ -473,6 +473,9 @@ bound by the interpreter. Mining runs on one thread by default ([Limitations](#l
 - A table's first row is taken for a header when it holds short names that start with a letter and
   contain no `@`. A list whose first row holds an address keeps it as data; a headerless table whose
   first row is plain words (`Ada,Istanbul`) loses that row, so give such a file a header row.
+  Excel's `sep=;` first line is understood: it names the delimiter and is not counted as a row.
+- UTF-16 needs its byte-order mark (Excel writes one). Without it the file is taken for binary
+  and refused.
 - The CLI, `run_mining` and the MCP tools hold a cross-process lock per job, so a second process
   on the same job is refused ("already running"). Code that drives `create_orchestrator` directly
   must provide its own single-writer guarantee.

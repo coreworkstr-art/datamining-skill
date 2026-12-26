@@ -109,8 +109,8 @@ class StructureInfo:
 class StructureAnalysis:
     """A format handler's verdict: ``confidence`` in [0, 1] and the structure it found.
 
-    ``header_bytes`` is the size of the header record (0 if none); record estimation starts
-    after it.
+    ``header_bytes`` is the size of what precedes the first record (a header row, a ``sep=``
+    line; 0 if nothing does); record estimation and mining start after it.
     """
 
     confidence: float
