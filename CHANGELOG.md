@@ -6,6 +6,10 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-12-26
+
+Files that Excel starts with a `sep=` line are now read as the tables they are.
+
 ### Fixed
 
 - **A file that starts with Excel's `sep=;` line was read wrongly.** That line was taken for the
